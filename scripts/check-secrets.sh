@@ -10,16 +10,16 @@
 ALL=$(git rev-list --all)
 echo "Commits scanned: $(echo "$ALL" | wc -l)"
 
-echo "\n1. .env files ever committed (only *.example is allowed):"
+echo; echo "1. .env files ever committed (only *.example is allowed):"
 git log --all --name-only --pretty=format: | sort -u | grep -E '(^|/)\.env' | grep -v '\.example$' || echo "   none"
 
-echo "\n2. Values ever assigned to secret-named variables (should all be placeholders):"
+echo; echo "2. Values ever assigned to secret-named variables (should all be placeholders):"
 git grep -hoE '(PASSWORD|SECRET|TOKEN|API_KEY)[A-Z_]*=[^ ]+' $ALL -- ':!*package-lock.json' 2>/dev/null \
   | sed 's/^[^:]*://' | sort -u | sed 's/^/   /'
 
-echo "\n3. Database URLs with an inline password:"
+echo; echo "3. Database URLs with an inline password:"
 git grep -hoE 'postgres(ql)?://[^:/ ]+:[^@ ]+@[^ "]+' $ALL 2>/dev/null | sort -u | sed 's/^/   /'
 
-echo "\n4. Private keys:"
+echo; echo "4. Private keys:"
 git grep -lE 'BEGIN (RSA |OPENSSH |EC )?PRIVATE KEY' $ALL 2>/dev/null | sed 's/^/   /' || true
 git grep -qE 'BEGIN (RSA |OPENSSH |EC )?PRIVATE KEY' $ALL 2>/dev/null || echo "   none"
