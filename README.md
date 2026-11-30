@@ -80,8 +80,12 @@ Anyone on the course can open it without being added as a collaborator.
   backend tests against a throwaway PostgreSQL 16, the frontend build, and the API image build.
   A red check means the PR doesn't merge.
 - **CD:** [render.yaml](render.yaml) sets `autoDeployTrigger: checksPass`, so Render deploys `main`
-  only after those checks are green. Deploys use the same image recipe with the host's own config
-  (see [Configuration](#configuration-one-image-two-environments) once merged).
+  only after those checks are green. The API seeds the schema, the staff account and the demo
+  records on start, so a fresh deploy is usable immediately; `STAFF_PASSWORD` is entered once in
+  the Render dashboard (`sync: false`) and never committed.
+- **The static site bakes `VITE_API_URL` into the bundle at build time**, so it must be the API's
+  public `https://refound-api.onrender.com` address — not the private-network hostname, which a
+  browser cannot resolve. Changing it needs a rebuild, not a restart.
 
 ## Data stores: local vs demo
 
