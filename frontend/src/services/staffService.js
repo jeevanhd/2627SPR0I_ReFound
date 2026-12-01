@@ -88,19 +88,18 @@ export async function listInventory() {
   return items;
 }
 
-/** One full record plus every claim on it. */
+/**
+ * One full record plus every claim on it.
+ * Claims come from the review queue (GET /api/staff/claims) because each one there carries its
+ * item detail and competing-claim count, which the case file needs. The per-item endpoint
+ * returns claims without them, and the page crashed on the first claim.
+ */
 export async function getStaffItem(ref) {
-  const inventory = await listInventory();
+  const [inventory, allClaims] = await Promise.all([listInventory(), listClaims()]);
   const item = inventory.find((i) => i.ref.toLowerCase() === String(ref).toLowerCase());
   if (!item) throw new Error("not-found");
-
-  try {
-    const { claims } = await api(`/api/items/${item.ref}/claims`);
-    return { item, claims };
-  } catch (err) {
-    if (err.status === 404) return { item, claims: [] };
-    throw err;
-  }
+  const claims = allClaims.filter((c) => c.item.ref === item.ref);
+  return { item, claims };
 }
 
 /** Numbers for the desk overview, derived from the two lists. */
