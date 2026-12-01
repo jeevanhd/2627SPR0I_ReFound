@@ -23,21 +23,21 @@ npm start                     # http://localhost:3000
 The [Dockerfile](Dockerfile) builds a lean runtime image. From the repo root:
 
 ```bash
-docker build -t sprint-service:local backend
-docker image ls sprint-service:local
+docker build -t refound-api:local backend
+docker image ls refound-api:local
 
 # needs a reachable PostgreSQL; values come from your shell, never from the image
 docker run --rm -p 3000:3000 \
   -e DATABASE_URL=postgres://refound:refound@host.docker.internal:5432/refound \
   -e JWT_SECRET=<at-least-32-random-characters> \
-  sprint-service:local sh -c "npm run db:init && node src/server.js"
+  refound-api:local sh -c "npm run db:init && node src/server.js"
 ```
 
 Then `curl http://localhost:3000/api/health` should return `{"ok":true,"db":"up"}`.
 
 | | Size |
 | --- | --- |
-| `sprint-service:local` (what a classmate pulls) | **48.7 MB** content, 198 MB on disk |
+| `refound-api:local` (what a classmate pulls) | **48.7 MB** content, 198 MB on disk |
 | `node:20.18.1` full base alone, for comparison | 414 MB content, 1.59 GB on disk |
 
 What is left out, and why it was a risk:

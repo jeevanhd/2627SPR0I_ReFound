@@ -116,8 +116,8 @@ FROM node:20.19.0-alpine3.20@sha256:<digest printed above>
 Then rebuild and check before committing:
 
 ```bash
-docker build -t sprint-service:local backend
-docker run --rm sprint-service:local node -v        # expect the new version
+docker build -t refound-api:local backend
+docker run --rm refound-api:local node -v      # expect the new version
 git commit -am "build(backend): node 20.18.1 -> 20.19.0 base image"
 ```
 
