@@ -65,7 +65,7 @@ Anyone on the course can open it without being added as a collaborator.
 5. Check it is up:
 
    ```
-   curl http://127.0.0.1:3000/api/health      # {"ok":true}
+   curl http://127.0.0.1:3000/api/health      # {"ok":true,"db":"up"}
    curl http://127.0.0.1:3000/api/items       # {"items":[]}
    ```
 
@@ -137,7 +137,8 @@ Not stores: a README, a Slack message, a commit, or the Docker image. The API im
 `ENV` for secrets, and [backend/.dockerignore](backend/.dockerignore) keeps `.env` out of the build.
 
 Committed example files hold placeholders only: [.env.example](.env.example),
-[.env.demo.example](.env.demo.example), [backend/.env.example](backend/.env.example).
+[backend/.env.example](backend/.env.example) and
+[frontend/.env.example](frontend/.env.example).
 
 **History check** (every commit on every branch, not just today's files):
 

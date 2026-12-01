@@ -41,7 +41,7 @@ no `node_modules` in the final layer. It serves the build, falls back to
 refresh), caches `/assets/*` as immutable, never caches `index.html`, and answers
 `/healthz` for the container healthcheck.
 
-### Demo accounts (any password)
+### Demo accounts
 
 | Role | How |
 | --- | --- |
@@ -73,20 +73,20 @@ refresh), caches `/assets/*` as immutable, never caches `index.html`, and answer
 A crash on any page shows a recovery screen instead of a blank page, and the
 navigation turns into a menu on phone-sized screens.
 
-## What still uses sample data
+## Where the data comes from
 
-Sign-in, the staff desk (`/staff/*`) and the logbook are live: they call the API
-through [`src/api/client.js`](src/api/client.js), which attaches the JWT and reads
-`VITE_API_URL`. The student side is not wired yet.
+Every screen calls the API through [`src/api/client.js`](src/api/client.js), which
+attaches the JWT and reads `VITE_API_URL` (see [`.env.example`](.env.example)).
+Nothing is kept in the browser: there are no mocks left, and no sample data is
+bundled into the app.
 
-| File | Endpoints |
-| --- | --- |
-| [`src/services/itemsService.js`](src/services/itemsService.js) | Public items and student claims (`GET /api/items`, `POST /api/items/:ref/claims`, `GET /api/claims/mine`, withdraw a pending claim, unread claim updates) — not built in the backend yet |
-| [`src/data/items.js`](src/data/items.js) | The records `GET /api/items` will return; the same 24 are seeded into the database by [`backend/scripts/seed-items.js`](../backend/scripts/seed-items.js), so the desk and the student list agree |
-| [`src/services/mockDb.js`](src/services/mockDb.js) | The browser store the student mocks read and write |
+The records you see come from the database. `backend/scripts/seed-items.js` loads
+the 24 sample items from
+[`backend/db/sample-items.json`](../backend/db/sample-items.json), so a fresh
+`npm run dev` has something to search.
 
-Mocks never store passwords. Role checks in the UI only hide screens — the server
-enforces them, which is why a student account cannot sign in through the staff tab.
+Role checks are enforced by the server, not hidden by the UI — which is why a
+student account cannot sign in through the staff tab.
 
 ## Pointing the UI at the API
 

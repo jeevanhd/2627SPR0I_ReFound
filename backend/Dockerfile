@@ -1,6 +1,6 @@
 # ReFound API — runtime image.
 # Slim base + production dependencies only + a tight build context (.dockerignore).
-# Build:  docker build -t sprint-service:local backend
+# Build:  docker build -t refound-api:local backend
 #
 # Base image is pinned twice: the tag says what it is (Node 20.18.1 on Alpine 3.20),
 # the digest says exactly which bytes. A tag can be re-pushed upstream; a digest cannot.
