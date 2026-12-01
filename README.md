@@ -164,6 +164,8 @@ screenshots).
 already tracks stays tracked, and a deleted password is still in old commits. `.dockerignore`
 likewise doesn't clean an image that's already built.
 
+**Changing the local database password:** `bash scripts/rotate-local-db-password.sh`. Editing `.env` alone does not change it. See [Docs/rotate-practice-password.md](Docs/rotate-practice-password.md).
+
 **If a real secret is found:** tell the mentor, **rotate it first** (change it in Render), then
 follow the repo owner's cleanup. We don't force-push shared history, and deleting the latest
 line isn't a fix.
