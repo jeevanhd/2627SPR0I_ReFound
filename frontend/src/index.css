@@ -433,6 +433,12 @@ a:focus-visible {
 }
 
 /* ---------- Ticker ---------- */
+/* The tilted ticker is wider than the page on purpose; clip its sides so it can't add a
+   sideways scrollbar. `clip` (not `hidden`) leaves the vertical axis visible for the tilt. */
+.ticker-wrap {
+  overflow-x: clip;
+}
+
 .ticker {
   background: var(--ink);
   color: var(--marker);

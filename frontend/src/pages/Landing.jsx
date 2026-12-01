@@ -80,13 +80,15 @@ export default function Landing() {
       </section>
 
       {ticker.length > 0 && (
-        <div className="ticker" aria-label="Recently found">
-          <div className="ticker__track">
-            {[...ticker, ...ticker].map((t, i) => (
-              <span key={i} className="mono" aria-hidden={i >= ticker.length}>
-                ✱ {t}
-              </span>
-            ))}
+        <div className="ticker-wrap">
+          <div className="ticker" aria-label="Recently found">
+            <div className="ticker__track">
+              {[...ticker, ...ticker].map((t, i) => (
+                <span key={i} className="mono" aria-hidden={i >= ticker.length}>
+                  ✱ {t}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       )}
