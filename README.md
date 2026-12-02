@@ -4,11 +4,12 @@
 
 ## Start Here
 
-New to this repo? Three things, in this order, then pick up an issue.
+New to this repo? Four things, in this order, then pick up an issue.
 
 1. **Where it lives.** https://github.com/kalviumcommunity/2627SPR0I_ReFound — public, so the course can open it without being added as a collaborator.
 2. **What we are fixing.** [Issue #8 — Assigned incident: found items are not searchable and private ownership details are exposed](https://github.com/kalviumcommunity/2627SPR0I_ReFound/issues/8).
 3. **How to run it locally.** [SETUP.md](SETUP.md) pins the four tool versions. Then `docker compose up --build` starts the API and PostgreSQL together — see [Getting Started](#getting-started-run-locally).
+4. **How to run a demo.** [Docs/demo-commands.md](Docs/demo-commands.md) is the command sheet to paste while someone watches; [Docs/demo-walkthrough.md](Docs/demo-walkthrough.md) explains what each step does and why.
 
 Work reaches `main` only through a reviewed pull request. There are no direct pushes to `main`; see [Team Workflow](#team-workflow).
 
