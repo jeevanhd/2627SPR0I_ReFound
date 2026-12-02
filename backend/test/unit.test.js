@@ -80,6 +80,12 @@ test('redact masks credentials in any URL and never keeps the password', () => {
   assert.ok(out.includes('postgres://practice:***@db:5432/practice'));
 });
 
+test('a password that is also a scheme name does not mangle the log line', () => {
+  // "postgres" is the most common local password, and also a URL scheme.
+  const out = redact('connect failed postgres://practice:postgres@db:5432/practice', 'postgres');
+  assert.equal(out, 'connect failed postgres://practice:***@db:5432/practice');
+});
+
 test('database outages and wrong passwords are recognised as "db unavailable"', () => {
   assert.match(dbFailure({ code: 'ECONNREFUSED' }), /refused/);
   assert.match(dbFailure({ code: '28P01' }), /password authentication failed/);
