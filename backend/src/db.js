@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { config } from './config.js';
+import { logDbFailure } from './lib/safeLog.js';
 
 export const pool = new pg.Pool({ connectionString: config.databaseUrl });
 
@@ -7,7 +8,7 @@ export const pool = new pg.Pool({ connectionString: config.databaseUrl });
 // free Postgres waking up. Without a listener that is an unhandled 'error' event
 // on the pool and Node terminates the process, so one blip becomes an outage.
 pool.on('error', (err) => {
-  console.error('Idle database client error:', err.message);
+  logDbFailure('idle pooled connection', err);
 });
 
 export const query = (text, params) => pool.query(text, params);

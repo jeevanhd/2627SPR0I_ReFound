@@ -15,6 +15,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  secrets:
+    name: Secret check (added lines)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # full history, so the diff against the base branch works
+      # Pull requests: everything the PR adds. Pushes to main: what the push added.
+      - run: bash scripts/check-diff-secrets.sh ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+
   backend:
     name: Backend tests (real PostgreSQL)
     runs-on: ubuntu-latest

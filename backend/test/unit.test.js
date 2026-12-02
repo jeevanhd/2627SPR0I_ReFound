@@ -70,3 +70,18 @@ test('startup check names each missing variable and never prints values', () => 
   assert.ok(!problems.join(' ').includes('super-secret-pw') && !problems.join(' ').includes('short-secret'));
   assert.deepEqual(checkConfig({ DATABASE_URL: secretUrl, JWT_SECRET: 'x'.repeat(32), PORT: '3000' }), []);
 });
+
+import { redact, dbFailure } from '../src/lib/safeLog.js';
+
+test('redact masks credentials in any URL and never keeps the password', () => {
+  const line = 'connect failed postgres://practice:real-password@db:5432/practice and redis://u:tok3n@cache'; // secret-scan: allow (fake value for the redaction test)
+  const out = redact(line);
+  assert.ok(!out.includes('real-password') && !out.includes('tok3n'));
+  assert.ok(out.includes('postgres://practice:***@db:5432/practice'));
+});
+
+test('database outages and wrong passwords are recognised as "db unavailable"', () => {
+  assert.match(dbFailure({ code: 'ECONNREFUSED' }), /refused/);
+  assert.match(dbFailure({ code: '28P01' }), /password authentication failed/);
+  assert.equal(dbFailure({ code: '23505' }), null); // unique violation: a real bug, not an outage
+});
