@@ -7,13 +7,18 @@
 import { config } from '../config.js';
 
 /** Mask credentials in any text: scheme://user:secret@host → scheme://user:***@host. */
-export function redact(text) {
+export function redact(text, password = dbPassword()) {
   let out = String(text ?? '').replace(/([a-z][a-z0-9+.-]*:\/\/[^\s:/@]+):[^\s@]+@/gi, '$1:***@');
-  // Belt and braces: the real password, wherever it appears, even outside a URL.
-  const pw = dbPassword();
-  if (pw && pw.length >= 4) out = out.split(pw).join('***');
+  // Belt and braces: the real password, wherever it appears outside a URL.
+  // Not when it is a scheme name, though: the common local password "postgres"
+  // would otherwise rewrite "postgres://" to "***://" and mangle every log line.
+  if (password && password.length >= 4) {
+    out = out.replace(new RegExp(`${escapeRegExp(password)}(?!:\/\/)`, 'g'), '***');
+  }
   return out;
 }
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function dbPassword() {
   try { return decodeURIComponent(new URL(config.databaseUrl).password); } catch { return ''; }
