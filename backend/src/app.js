@@ -2,17 +2,15 @@ import express from 'express';
 import cors from 'cors';
 import { HttpError } from './lib/errors.js';
 import { query } from './db.js';
+import { dbFailure, logDbFailure, redact } from './lib/safeLog.js';
 import { authRouter } from './routes/auth.js';
 import { itemsRouter } from './routes/items.js';
 import { claimsRouter } from './routes/claims.js';
 import { auditRouter } from './routes/audit.js';
 import { staffRouter } from './routes/staff.js';
 
-// libpq connection failures and the "shutting down"/"cannot connect now" codes.
-const DB_DOWN_CODES = new Set([
-  'ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'EHOSTUNREACH',
-  '57P01', '57P03', '08000', '08001', '08003', '08004', '08006',
-]);
+// What a user sees when the database is down. Fixed text: no host, no code, no stack.
+export const DB_DOWN_MESSAGE = 'Service temporarily unavailable. Please try again in a few minutes.';
 
 export function createApp() {
   const app = express();
@@ -27,7 +25,7 @@ export function createApp() {
       await query('SELECT 1');
       res.json({ ok: true, db: 'up' });
     } catch (err) {
-      console.error('Health check failed:', err.message);
+      logDbFailure('GET /api/health', err);
       res.status(503).json({ ok: false, db: 'down' });
     }
   });
@@ -48,11 +46,12 @@ export function createApp() {
     }
     // The database being unreachable is not our bug, and it is not a 500: it is
     // 503, so a client knows to retry instead of treating the request as broken.
-    if (DB_DOWN_CODES.has(err.code)) {
-      console.error('Database unavailable:', err.code, err.message);
-      return res.status(503).json({ error: 'The database is unavailable right now. Try again shortly.' });
+    // Private log: names the dependency and failure type. User: fixed text only.
+    if (dbFailure(err)) {
+      logDbFailure(`${req.method} ${req.path}`, err);
+      return res.status(503).json({ error: DB_DOWN_MESSAGE });
     }
-    console.error('Unhandled error:', err);
+    console.error(redact(`Unhandled error on ${req.method} ${req.path}: ${err?.stack ?? err}`));
     // Never leak a stack trace or a database message to the caller.
     res.status(500).json({ error: 'Something went wrong on our side.' });
   });

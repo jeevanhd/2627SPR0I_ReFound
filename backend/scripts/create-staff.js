@@ -3,6 +3,7 @@
 import bcrypt from 'bcryptjs';
 import { assertConfig, config } from '../src/config.js';
 import { pool } from '../src/db.js';
+import { dbFailure, logDbFailure, redact } from '../src/lib/safeLog.js';
 
 assertConfig();
 
@@ -31,7 +32,8 @@ try {
   );
   console.log(`Staff account ready: ${rows[0].email} (role ${rows[0].role}, id ${rows[0].id})`);
 } catch (err) {
-  console.error('Could not create staff account:', err.message);
+  if (dbFailure(err)) logDbFailure('seed:staff', err);
+  else console.error(redact(`Could not create staff account: ${err.message}`));
   process.exitCode = 1;
 } finally {
   await pool.end();

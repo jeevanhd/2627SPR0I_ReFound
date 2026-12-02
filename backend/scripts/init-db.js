@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { pool } from '../src/db.js';
 import { assertConfig } from '../src/config.js';
+import { dbFailure, logDbFailure, redact } from '../src/lib/safeLog.js';
 
 assertConfig();
 
@@ -13,7 +14,8 @@ try {
   await pool.query(sql);
   console.log('Schema applied from db/schema.sql');
 } catch (err) {
-  console.error('Schema failed:', err.message);
+  if (dbFailure(err)) logDbFailure('db:init', err);
+  else console.error(redact(`Schema failed: ${err.message}`));
   process.exitCode = 1;
 } finally {
   await pool.end();
