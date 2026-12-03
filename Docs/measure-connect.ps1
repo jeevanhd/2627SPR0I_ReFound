@@ -1,6 +1,6 @@
 # Measures TCP connect time to the deployed ReFound API, for the "Region and location"
 # section of Docs/responsibility-map.md. Run it on campus Wi-Fi:
-#   powershell -ExecutionPolicy Bypass -File Docs/measure-connect.ps1 https://refound-api.onrender.com
+#   powershell -ExecutionPolicy Bypass -File Docs/measure-connect.ps1 https://two627spr0i-refound-2.onrender.com
 param([Parameter(Mandatory = $true)][string]$Url)
 
 $target = $Url.TrimEnd('/') + '/api/health'

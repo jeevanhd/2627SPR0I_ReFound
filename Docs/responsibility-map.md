@@ -50,7 +50,7 @@ The region is fixed in code, not just in the dashboard: [render.yaml](../render.
 Measured connect time from the campus network, using [Docs/measure-connect.ps1](measure-connect.ps1). It wakes the free service first (free web services spin down after 15 minutes without traffic), then times five TCP connects to `/api/health` and reports the median:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Docs/measure-connect.ps1 https://refound-api.onrender.com
+powershell -ExecutionPolicy Bypass -File Docs/measure-connect.ps1 https://two627spr0i-refound-2.onrender.com
 ```
 
 **Result: `MEASURED_VALUE` s** (median of 5, campus Wi-Fi, MEASURED_DATE).

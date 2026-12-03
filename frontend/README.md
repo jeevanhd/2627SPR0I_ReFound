@@ -23,7 +23,7 @@ repository root instead.
 ## Container
 
 ```
-docker build -t refound-web:local --build-arg VITE_API_URL=https://refound-api.onrender.com .
+docker build -t refound-web:local --build-arg VITE_API_URL=https://two627spr0i-refound-2.onrender.com .
 docker run --rm -p 8080:8080 refound-web:local
 ```
 
