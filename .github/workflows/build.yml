@@ -1,0 +1,46 @@
+# Automated build: the SAME build the README runs locally, on every pull request.
+#   Local (README, Getting Started):  docker compose up --build
+#   The build half of that command:   docker compose build
+# This workflow runs `docker compose build` from the same compose.yaml, so a green run here
+# means the images the team runs locally also build from the commit on the branch.
+#
+# Free tier only: a GitHub-hosted runner (free minutes on a public repo), no paid or
+# self-hosted runner, no registry login or push, no deploy. Deploys are Render/Netlify's job.
+# No secrets: compose.yaml refuses to parse without POSTGRES_PASSWORD, JWT_SECRET, etc., so the
+# build reads the committed .env.example, whose values are placeholders. Building an image
+# never uses them; they only satisfy the file's required-variable checks.
+name: Build
+
+on:
+  pull_request:          # the team's branch practice: runs when a PR is opened or updated
+  push:
+    branches: [main]     # and once more on main after a merge
+  workflow_dispatch:     # a manual re-run button; the run page still records who pressed it
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: docker compose build (same as local)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5   # pinned to major v5, the same major ci.yml uses
+
+      - name: Who and where
+        run: |
+          echo "Triggered by: ${{ github.triggering_actor }} (event: ${{ github.event_name }})"
+          echo "Commit:       ${{ github.sha }} on ${{ github.head_ref || github.ref_name }}"
+          echo "Runner image: ${ImageOS:-unknown} ${ImageVersion:-}"
+          docker version --format 'Docker:       {{.Server.Version}}'
+          docker compose version
+
+      - name: Same build as local (docker compose build)
+        run: docker compose --env-file .env.example build
+
+      - name: Images built
+        run: docker image ls --format '{{.Repository}}:{{.Tag}}  {{.Size}}' | grep -E '^refound-'
