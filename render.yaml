@@ -53,9 +53,10 @@ services:
     envVars:
       # The URL the BROWSER calls. It has to be the API's public address: the
       # `fromService: host` property returns the private-network hostname, which a
-      # browser cannot resolve. Keep this in step with the service name above.
+      # browser cannot resolve. This is the live API's real address on Render (the
+      # service was created by hand, so its URL comes from its name, not refound-api).
       - key: VITE_API_URL
-        value: https://refound-api.onrender.com
+        value: https://two627spr0i-refound-2.onrender.com
     # CD: deploy each push to main, but only once GitHub CI checks pass.
     autoDeployTrigger: checksPass
     routes:

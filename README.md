@@ -10,6 +10,9 @@ New to this repo? Three things, in this order, then pick up an issue.
 2. **What we are fixing.** [Issue #8 — Assigned incident: found items are not searchable and private ownership details are exposed](https://github.com/kalviumcommunity/2627SPR0I_ReFound/issues/8).
 3. **How to run it locally.** [SETUP.md](SETUP.md) pins the four tool versions. Then `docker compose up --build` starts the API and PostgreSQL together — see [Getting Started](#getting-started-run-locally).
 
+**Live demo (Render, free tier):** API `https://two627spr0i-refound-2.onrender.com` · health check [`/api/health`](https://two627spr0i-refound-2.onrender.com/api/health).
+The first request after a quiet spell can take about 50 seconds while the free instance wakes up.
+
 Work reaches `main` only through a reviewed pull request. There are no direct pushes to `main`; see [Team Workflow](#team-workflow).
 
 ## Repository Access
@@ -84,7 +87,7 @@ Anyone on the course can open it without being added as a collaborator.
   records on start, so a fresh deploy is usable immediately; `STAFF_PASSWORD` is entered once in
   the Render dashboard (`sync: false`) and never committed.
 - **The static site bakes `VITE_API_URL` into the bundle at build time**, so it must be the API's
-  public `https://refound-api.onrender.com` address — not the private-network hostname, which a
+  public address (live: `https://two627spr0i-refound-2.onrender.com`) — not the private-network hostname, which a
   browser cannot resolve. Changing it needs a rebuild, not a restart.
 
 ## Data stores: local vs demo
