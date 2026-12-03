@@ -1,0 +1,19 @@
+# Netlify: the ReFound website (frontend/). The API runs on Render.
+# Netlify reads this file, so the site settings live in Git, not only in the dashboard.
+
+[build]
+  base = "frontend"                    # run everything inside frontend/
+  command = "npm ci && npm run build"  # exact installs from package-lock.json, then Vite build
+  publish = "dist"                     # relative to base: frontend/dist
+
+[build.environment]
+  NODE_VERSION = "20"
+  # Baked into the bundle at build time: the browser calls this address.
+  # It is a public URL, not a secret. Changing it needs a new deploy.
+  VITE_API_URL = "https://two627spr0i-refound-2.onrender.com"
+
+# React Router: every path serves the app, so refreshing /items/RF-0001 or /staff works.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
