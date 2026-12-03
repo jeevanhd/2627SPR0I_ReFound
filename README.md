@@ -55,6 +55,10 @@ Anyone on the course can open it without being added as a collaborator.
    docker compose up --build
    ```
 
+   The build half of this command, `docker compose build`, is also what GitHub Actions runs on
+   every pull request: [.github/workflows/build.yml](.github/workflows/build.yml). Same compose.yaml,
+   same command, so a green run means the branch builds the way it does on your laptop.
+
    [compose.yaml](compose.yaml) runs three services: `web` (built from `frontend/`),
    `api` (built from `backend/`) and `db` (`postgres:16`). Database files live on the named
    volume `refound-local-db`, so they survive `docker compose down` and restarts. The API reaches
