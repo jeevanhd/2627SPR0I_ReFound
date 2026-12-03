@@ -29,15 +29,16 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 12h
-      # The account seed:staff creates. Staff are never created through the API, so
-      # these are the only way the deployed desk gets one. The password is entered
-      # once in the Render dashboard (sync: false) and never written in this file.
+      # The first account, created by seed:staff: the SUPERVISOR. Sign-up in the app can
+      # only make plain staff, so this is the only way the deployed site gets a supervisor
+      # (the logbook is supervisor-only). The password is entered once in the Render
+      # dashboard (sync: false) and never written in this file.
       - key: STAFF_NAME
-        value: Help Desk
+        value: Help Desk Supervisor
       - key: STAFF_EMAIL
-        value: staff@campus.edu
+        value: supervisor@campus.edu
       - key: STAFF_ROLE
-        value: staff
+        value: supervisor
       - key: STAFF_PASSWORD
         sync: false
 
