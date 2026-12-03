@@ -12,6 +12,8 @@ export const config = {
   jwtSecret: read('JWT_SECRET'),
   jwtExpiresIn: read('JWT_EXPIRES_IN') ?? '12h',
   bcryptRounds: Number(read('BCRYPT_ROUNDS') ?? 10),
+  // Desk access code a supervisor shares with new staff. Unset = staff sign-up is closed.
+  staffSignupCode: read('STAFF_SIGNUP_CODE'),
 };
 
 /**
@@ -36,6 +38,8 @@ export function checkConfig(env = process.env) {
   if (port !== undefined && !(Number.isInteger(Number(port)) && Number(port) > 0 && Number(port) < 65536)) {
     problems.push('PORT must be a whole number between 1 and 65535');
   }
+  const code = get('STAFF_SIGNUP_CODE');
+  if (code && code.length < 8) problems.push('STAFF_SIGNUP_CODE must be at least 8 characters');
   for (const name of ['BCRYPT_ROUNDS']) {
     const v = get(name);
     if (v !== undefined && !(Number.isInteger(Number(v)) && Number(v) >= 4 && Number(v) <= 15)) {

@@ -12,18 +12,19 @@ services:
     rootDir: backend
     buildCommand: npm ci
     # Free web services have no pre-deploy step, so the idempotent setup runs at start:
-    # schema, then the staff account the desk screens sign in with, then demo records.
-    # Without seed:staff the deployed desk has nobody to log in as, and without
-    # seed:items the student listing is empty. Both are idempotent, but seed:items
-    # only skips refs that already exist — delete a demo record and the next deploy
-    # puts it back. Records created through the app are never touched.
-    startCommand: npm run db:init && npm run seed:staff && npm run seed:items && npm start
+    # schema, then the supervisor account. No sample records: the register only shows
+    # items the desk actually logs. Staff sign up in the app with STAFF_SIGNUP_CODE.
+    startCommand: npm run db:init && npm run seed:staff && npm start
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
         fromDatabase:
           name: refound-demo-db
           property: connectionString # the internal URL
+      # Desk access code for staff sign-up. Render generates it; the supervisor reads it
+      # in the dashboard and gives it to new staff in person.
+      - key: STAFF_SIGNUP_CODE
+        generateValue: true
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN

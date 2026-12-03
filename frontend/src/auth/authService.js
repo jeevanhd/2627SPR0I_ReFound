@@ -9,10 +9,10 @@ import { api, setToken } from "../api/client.js";
 const SESSION_KEY = "refound.session";
 
 /** Register a student. Resolves with the new user's public profile. */
-export async function signup({ name, studentId, email, password }) {
+export async function signup({ name, studentId, email, password, role = "student", staffCode }) {
   const { user, token } = await api("/api/auth/signup", {
     method: "POST",
-    body: { name, studentId, email, password },
+    body: role === "staff" ? { name, email, password, role, staffCode } : { name, studentId, email, password },
   });
   setToken(token);
   return user;

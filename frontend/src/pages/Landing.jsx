@@ -59,7 +59,7 @@ export default function Landing() {
                 </>
               )}
             </div>
-            <p className="note mono">Staff &amp; desk volunteers: log in with the account your supervisor issued.</p>
+            <p className="note mono">Staff &amp; desk volunteers: sign up on the Staff tab with the desk access code from your supervisor.</p>
           </div>
 
           <div className="rack" aria-label="Newest found items">

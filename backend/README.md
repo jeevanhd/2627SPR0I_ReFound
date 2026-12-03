@@ -14,7 +14,6 @@ cp .env.example .env          # fill in DATABASE_URL and JWT_SECRET
 npm ci                        # installs exactly what package-lock.json records
 npm run db:init               # apply db/schema.sql (safe to re-run)
 npm run seed:staff            # creates the staff account from .env
-npm run seed:items            # optional: the 24 sample records the UI ships with
 npm start                     # http://localhost:3000
 ```
 
@@ -102,10 +101,7 @@ Kept on purpose: `package.json` + `package-lock.json` (pinned deps), `db/schema.
 - **The audit history is supervisor-only.** A desk volunteer can act on records
   but cannot read the history of who did what.
 
-## Sample data
+## No sample data
 
-The frontend has no built-in data: every page reads this API. For a demo rack,
-`npm run seed:items` (optional) loads 24 sample records from
-`db/sample-items.json`. It is idempotent (existing refs are skipped) and it
-advances `item_ref_seq` past any ref already used, so a newly registered item can
-never collide with a seeded one.
+The frontend has no built-in data, and there is no sample-records seed: every item on
+the register is one the desk logged through the app. A fresh install starts empty.

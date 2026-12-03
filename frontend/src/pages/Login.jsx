@@ -15,7 +15,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [role, setRole] = useState("student");
+  const [role, setRole] = useState(location.state?.role === "staff" ? "staff" : "student");
   const [form, setForm] = useState({ email: location.state?.email ?? "", password: "" });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -110,7 +110,7 @@ export default function Login() {
 
         {role === "student" ? (
           <p className="auth__switch">
-            New here? <Link to="/signup">Create a student account</Link>
+            New here? <Link to="/signup">Create an account</Link>
             <br />
             <Link to="/help#password" className="small">Forgot your password?</Link>
           </p>
