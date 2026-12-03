@@ -10,8 +10,18 @@ New to this repo? Three things, in this order, then pick up an issue.
 2. **What we are fixing.** [Issue #8 — Assigned incident: found items are not searchable and private ownership details are exposed](https://github.com/kalviumcommunity/2627SPR0I_ReFound/issues/8).
 3. **How to run it locally.** [SETUP.md](SETUP.md) pins the four tool versions. Then `docker compose up --build` starts the API and PostgreSQL together — see [Getting Started](#getting-started-run-locally).
 
-**Live demo (Render, free tier):** API `https://two627spr0i-refound-2.onrender.com` · health check [`/api/health`](https://two627spr0i-refound-2.onrender.com/api/health).
-The first request after a quiet spell can take about 50 seconds while the free instance wakes up.
+## Live demo
+
+| What | Link | Hosted on |
+|---|---|---|
+| Website | https://refound1.netlify.app | Netlify (built from `frontend/`, see [`netlify.toml`](netlify.toml)) |
+| Found-items register | https://refound1.netlify.app/items | Netlify |
+| API | https://two627spr0i-refound-2.onrender.com | Render, Docker web service (free tier) |
+| API health check | https://two627spr0i-refound-2.onrender.com/api/health | returns `{"ok":true,"db":"up"}` |
+| Database | PostgreSQL on Render (private, not reachable from the internet) | Render (free tier) |
+
+The first request after a quiet spell can take about 50 seconds while the free API instance wakes up.
+Students sign up on the website; staff sign up with the desk access code from the help-desk supervisor.
 
 Work reaches `main` only through a reviewed pull request. There are no direct pushes to `main`; see [Team Workflow](#team-workflow).
 
