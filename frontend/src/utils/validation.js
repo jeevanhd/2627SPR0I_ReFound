@@ -20,10 +20,12 @@ export function validateLoginForm({ email, password }) {
   };
 }
 
-export function validateSignupForm({ name, studentId, email, password, confirmPassword }) {
+export function validateSignupForm({ name, studentId = "", staffCode = "", email, password, confirmPassword }, role = "student") {
+  const staff = role === "staff";
   return {
     name: name.trim() ? "" : "Enter your full name.",
-    studentId: studentId.trim() ? "" : "Enter your student ID.",
+    studentId: staff || studentId.trim() ? "" : "Enter your student ID.",
+    staffCode: !staff || staffCode.trim() ? "" : "Enter the desk access code from your supervisor.",
     email: validateEmail(email),
     password: validatePassword(password),
     confirmPassword: !confirmPassword

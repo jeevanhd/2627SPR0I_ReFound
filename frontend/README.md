@@ -80,10 +80,8 @@ attaches the JWT and reads `VITE_API_URL` (see [`.env.example`](.env.example)).
 Nothing is kept in the browser: there are no mocks left, and no sample data is
 bundled into the app.
 
-The records you see come from the database. `backend/scripts/seed-items.js` loads
-the 24 sample items from
-[`backend/db/sample-items.json`](../backend/db/sample-items.json), so a fresh
-`npm run dev` has something to search.
+The records you see come from the database, and only from items the desk registered.
+There is no sample data, so a fresh install starts with an empty register.
 
 Role checks are enforced by the server, not hidden by the UI — which is why a
 student account cannot sign in through the staff tab.

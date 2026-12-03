@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { query } from '../db.js';
@@ -20,25 +21,45 @@ const signToken = (user) =>
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
-// POST /api/auth/signup — students only. Staff accounts come from `npm run seed:staff`.
+// Compare the desk access code without leaking, through timing, how much of it matched.
+const sha = (value) => createHash('sha256').update(String(value)).digest();
+function staffCodeMatches(given) {
+  if (!config.staffSignupCode) return false;
+  return timingSafeEqual(sha(given), sha(config.staffSignupCode));
+}
+
+// POST /api/auth/signup
+// Students sign up freely. Staff sign up only with the desk access code (STAFF_SIGNUP_CODE),
+// which the supervisor shares in person. Sign-up never creates a supervisor: that role still
+// comes only from `npm run seed:staff`.
 authRouter.post('/signup', async (req, res, next) => {
   try {
+    const asStaff = req.body?.role === 'staff';
     const name = text(req.body?.name);
-    const studentId = text(req.body?.studentId);
+    const studentId = asStaff ? '' : text(req.body?.studentId);
     const email = text(req.body?.email).toLowerCase();
     const password = String(req.body?.password ?? '');
 
+    if (asStaff) {
+      if (!config.staffSignupCode) {
+        throw new HttpError(403, 'Staff sign-up is closed. Ask the help-desk supervisor for an account.');
+      }
+      if (!staffCodeMatches(text(req.body?.staffCode))) {
+        throw new HttpError(403, 'That desk access code is not right. Check it with the help-desk supervisor.');
+      }
+    }
     if (!name) throw new HttpError(400, 'Name is required.');
     if (!email.includes('@')) throw new HttpError(400, 'A valid email is required.');
     if (password.length < 8) throw new HttpError(400, 'Password must be at least 8 characters.');
 
     const passwordHash = await bcrypt.hash(password, config.bcryptRounds);
-    // The role is hard-coded: signup can only ever create a student.
+    // Only two outcomes: 'student', or 'staff' after the code check above. Never 'supervisor'.
+    const role = asStaff ? 'staff' : 'student';
     const { rows } = await query(
       `INSERT INTO users (name, student_id, email, password_hash, role)
-       VALUES ($1, $2, $3, $4, 'student')
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING id, name, email, student_id, role`,
-      [name, studentId || null, email, passwordHash]
+      [name, studentId || null, email, passwordHash, role]
     );
     const user = rows[0];
     res.status(201).json({ user: publicUser(user), token: signToken(user) });

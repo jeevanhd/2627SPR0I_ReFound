@@ -112,9 +112,9 @@ for dir in backend frontend; do
   fi
 done
 
-# ---------- schema and sample data (both idempotent) ----------
-say "Applying the schema and seeding sample data"
-( cd backend && npm run --silent db:init && npm run --silent seed:staff && npm run --silent seed:items )
+# ---------- schema and the supervisor account (both idempotent) ----------
+say "Applying the schema and creating the supervisor account"
+( cd backend && npm run --silent db:init && npm run --silent seed:staff )
 
 # ---------- API and UI ----------
 wait_for() {

@@ -26,6 +26,8 @@ services:
       STAFF_EMAIL: ${STAFF_EMAIL:?set STAFF_EMAIL in .env}
       STAFF_PASSWORD: ${STAFF_PASSWORD:?set STAFF_PASSWORD in .env}
       STAFF_ROLE: ${STAFF_ROLE:-staff}
+      # Desk access code for staff sign-up in the app. Leave unset to keep staff sign-up closed.
+      STAFF_SIGNUP_CODE: ${STAFF_SIGNUP_CODE:-}
     # Apply the schema (safe to re-run), seed the staff account, then start the server.
     # `exec` matters: without it PID 1 is `sh`, which does not forward SIGTERM, so
     # `docker stop` would skip the server's graceful shutdown and hard-kill it.

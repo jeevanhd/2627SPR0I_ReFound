@@ -18,6 +18,7 @@ const skip = DATABASE_URL ? false : 'DATABASE_URL is not set — start PostgreSQ
 
 process.env.JWT_SECRET ??= 'test-secret-that-is-definitely-long-enough-32';
 process.env.BCRYPT_ROUNDS ??= '4';
+process.env.STAFF_SIGNUP_CODE = 'desk-code-for-tests';
 
 let pool, server, baseUrl;
 
@@ -67,15 +68,45 @@ test('staff slice: auth, registration, review, handover', { skip }, async (t) =>
     assert.deepEqual(res.body, { ok: true, db: 'up' }, 'health has to prove the database answers');
   });
 
-  await t.test('signup creates a student, never a staff account', async () => {
+  await t.test('signup creates a student; asking for staff without the desk code is refused', async () => {
+    const noCode = await request('/api/auth/signup', {
+      method: 'POST',
+      body: { name: 'Sneaky', email: 'sneaky@campus.edu', password: 'student-pass-1', role: 'staff' },
+    });
+    assert.equal(noCode.status, 403, 'staff sign-up without the desk access code must be refused');
+    const wrongCode = await request('/api/auth/signup', {
+      method: 'POST',
+      body: { name: 'Sneaky', email: 'sneaky@campus.edu', password: 'student-pass-1', role: 'staff', staffCode: 'guess-1234' },
+    });
+    assert.equal(wrongCode.status, 403);
+    const asSupervisor = await request('/api/auth/signup', {
+      method: 'POST',
+      body: { name: 'Sneaky', email: 'sneaky2@campus.edu', password: 'student-pass-1', role: 'supervisor', staffCode: 'desk-code-for-tests' },
+    });
+    assert.equal(asSupervisor.body.user.role, 'student', 'sign-up can never create a supervisor');
+
     const res = await request('/api/auth/signup', {
       method: 'POST',
-      body: { name: 'Jeevan HD', studentId: 'S2401', email: 'Jeevan@Campus.edu', password: 'student-pass-1', role: 'staff' },
+      body: { name: 'Jeevan HD', studentId: 'S2401', email: 'Jeevan@Campus.edu', password: 'student-pass-1' },
     });
     assert.equal(res.status, 201);
-    assert.equal(res.body.user.role, 'student', 'a signup request must not be able to ask for the staff role');
+    assert.equal(res.body.user.role, 'student');
     assert.equal(res.body.user.email, 'jeevan@campus.edu');
     studentToken = res.body.token;
+  });
+
+  await t.test('staff sign up with the desk access code and get staff (not supervisor) access', async () => {
+    const res = await request('/api/auth/signup', {
+      method: 'POST',
+      body: { name: 'New Volunteer', email: 'volunteer@campus.edu', password: 'volunteer-pass-1', role: 'staff', staffCode: 'desk-code-for-tests' },
+    });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.user.role, 'staff');
+    assert.equal(res.body.user.studentId, null, 'staff accounts carry no student ID');
+    const desk = await request('/api/staff/items', { token: res.body.token });
+    assert.equal(desk.status, 200, 'a new staff account can use the desk');
+    const logbook = await request('/api/audit', { token: res.body.token });
+    assert.equal(logbook.status, 403, 'the logbook stays supervisor-only');
   });
 
   await t.test('signup rejects a short password and a duplicate email', async () => {
@@ -466,39 +497,6 @@ test('staff slice: auth, registration, review, handover', { skip }, async (t) =>
     const tooLate = await request(`/api/claims/${lateClaim}`, { method: 'PATCH', token: staffToken, body: { status: 'approved' } });
     assert.equal(tooLate.status, 409);
     assert.match(tooLate.body.error, /already reserved or returned/);
-  });
-
-  await t.test('seeding the sample items is idempotent and cannot collide with new refs', async () => {
-    const { spawnSync } = await import('node:child_process');
-    const { fileURLToPath } = await import('node:url');
-    const backendRoot = fileURLToPath(new URL('..', import.meta.url));
-    const seed = () => spawnSync('node', ['scripts/seed-items.js'], { cwd: backendRoot, env: process.env, encoding: 'utf8' });
-
-    const count = async () => Number((await pool.query('SELECT COUNT(*)::int AS n FROM items')).rows[0].n);
-    const before = await count();
-
-    const first = seed();
-    assert.equal(first.status, 0, first.stderr);
-    const afterFirst = await count();
-    assert.equal(afterFirst, before + 24, 'the whole sample rack lands');
-
-    const second = seed();
-    assert.equal(second.status, 0, second.stderr);
-    assert.equal(await count(), afterFirst, 'running it twice adds nothing');
-    assert.match(second.stdout, /0 added, 24 already present/);
-
-    const inventory = await request('/api/staff/items', { token: staffToken });
-    const seeded = inventory.body.items.find((i) => i.ref === 'RF-0148');
-    assert.ok(seeded, 'a seeded record is visible to the desk');
-    assert.equal(seeded.privateNote, 'Serial number on the base.');
-
-    const fresh = await request('/api/items', {
-      method: 'POST', token: staffToken,
-      body: { title: 'After seeding', description: 'Proves the sequence moved.', category: 'Keys', location: 'Library' },
-    });
-    assert.equal(fresh.status, 201);
-    const refNumber = Number(fresh.body.item.ref.replace(/\D/g, ''));
-    assert.ok(refNumber > 148, `a new ref (${fresh.body.item.ref}) must not collide with a seeded one`);
   });
 
   await t.test('an unknown route is a clean 404', async () => {
