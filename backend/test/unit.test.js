@@ -73,6 +73,13 @@ test('startup check names each missing variable and never prints values', () => 
 
 import { redact, dbFailure } from '../src/lib/safeLog.js';
 
+test('the startup check rejects nonsense auth-throttle settings', () => {
+  const base = { DATABASE_URL: 'postgres://u:p@h:5432/d', JWT_SECRET: 'x'.repeat(32) };
+  assert.deepEqual(checkConfig({ ...base, AUTH_MAX_ATTEMPTS: '0' }), ['AUTH_MAX_ATTEMPTS must be a whole number of 1 or more']);
+  assert.deepEqual(checkConfig({ ...base, AUTH_LOCK_MINUTES: '0' }), ['AUTH_LOCK_MINUTES must be a whole number of 1 or more']);
+  assert.deepEqual(checkConfig({ ...base, AUTH_MAX_ATTEMPTS: '5', AUTH_LOCK_MINUTES: '10' }), []);
+});
+
 test('redact masks credentials in any URL and never keeps the password', () => {
   const line = 'connect failed postgres://practice:real-password@db:5432/practice and redis://u:tok3n@cache'; // secret-scan: allow (fake value for the redaction test)
   const out = redact(line);

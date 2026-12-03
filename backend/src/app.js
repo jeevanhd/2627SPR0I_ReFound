@@ -3,6 +3,7 @@ import cors from 'cors';
 import { HttpError } from './lib/errors.js';
 import { query } from './db.js';
 import { dbFailure, logDbFailure, redact } from './lib/safeLog.js';
+import { config } from './config.js';
 import { authRouter } from './routes/auth.js';
 import { itemsRouter } from './routes/items.js';
 import { claimsRouter } from './routes/claims.js';
@@ -14,6 +15,10 @@ export const DB_DOWN_MESSAGE = 'Service temporarily unavailable. Please try agai
 
 export function createApp() {
   const app = express();
+
+  // Only when the API sits behind a proxy (Render). Otherwise a client could set
+  // X-Forwarded-For itself and choose the key its rate limit is counted against.
+  if (config.trustProxy > 0) app.set('trust proxy', config.trustProxy);
 
   app.use(cors());
   app.use(express.json({ limit: '100kb' }));

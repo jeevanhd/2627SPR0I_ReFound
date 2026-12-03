@@ -98,6 +98,13 @@ Kept on purpose: `package.json` + `package-lock.json` (pinned deps), `db/schema.
   PostgreSQL sequence inside the same transaction as the insert.
 - **Every staff action is audited** into `audit_log`, with the item title and
   claimant name in `detail` so the logbook can describe an event without a join.
+- **Guessing costs time.** Repeated failed attempts are counted per client address and
+  email, on both the password (`/api/auth/login`) and the desk access code
+  (`/api/auth/signup`), and the key locks for `AUTH_LOCK_MINUTES` after
+  `AUTH_MAX_ATTEMPTS` failures with a `429` and a `Retry-After` header. A correct
+  password clears the count, so a genuine typo is not punished. The counters live in
+  process memory, which suits the single free-tier instance; more than one instance
+  would need a shared store.
 - **The audit history is supervisor-only.** A desk volunteer can act on records
   but cannot read the history of who did what.
 

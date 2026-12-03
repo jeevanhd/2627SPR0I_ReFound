@@ -29,6 +29,13 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 12h
+      # Render's router is one proxy hop, so the rate limiter counts per client
+      # address instead of per proxy address.
+      - key: TRUST_PROXY
+        value: 1
+      # Failed sign-ins (password or desk code) before the address + email is locked.
+      - key: AUTH_MAX_ATTEMPTS
+        value: 8
       # The first account, created by seed:staff: the SUPERVISOR. Sign-up in the app can
       # only make plain staff, so this is the only way the deployed site gets a supervisor
       # (the logbook is supervisor-only). The password is entered once in the Render

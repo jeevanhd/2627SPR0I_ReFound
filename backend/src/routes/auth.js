@@ -6,6 +6,22 @@ import { config } from '../config.js';
 import { query } from '../db.js';
 import { HttpError } from '../lib/errors.js';
 import { requireAuth } from '../middleware/auth.js';
+import { createAttemptLimiter } from '../lib/attemptLimiter.js';
+
+// Two secrets can be guessed at this API: a password, and the desk access code.
+// Both are counted per client address and email, and a success clears the count.
+const attempts = createAttemptLimiter({
+  maxAttempts: config.authMaxAttempts,
+  windowMs: config.authLockMinutes * 60_000,
+});
+
+/** Throws a 429 with Retry-After when this key has failed too often. */
+function guard(key, res, what) {
+  const wait = attempts.blockedFor(key);
+  if (wait === null) return;
+  res.set('Retry-After', String(wait));
+  throw new HttpError(429, `Too many failed ${what} attempts. Try again in ${wait} seconds.`);
+}
 
 export const authRouter = Router();
 
@@ -44,9 +60,14 @@ authRouter.post('/signup', async (req, res, next) => {
       if (!config.staffSignupCode) {
         throw new HttpError(403, 'Staff sign-up is closed. Ask the help-desk supervisor for an account.');
       }
+      // The code is short enough to guess, so guessing has to cost something.
+      const key = `staff-code:${req.ip}:${email}`;
+      guard(key, res, 'desk access code');
       if (!staffCodeMatches(text(req.body?.staffCode))) {
+        attempts.recordFailure(key);
         throw new HttpError(403, 'That desk access code is not right. Check it with the help-desk supervisor.');
       }
+      attempts.clear(key);
     }
     if (!name) throw new HttpError(400, 'Name is required.');
     if (!email.includes('@')) throw new HttpError(400, 'A valid email is required.');
@@ -78,6 +99,9 @@ authRouter.post('/login', async (req, res, next) => {
     const password = String(req.body?.password ?? '');
     if (!email || !password) throw new HttpError(400, 'Email and password are required.');
 
+    const key = `login:${req.ip}:${email}`;
+    guard(key, res, 'sign-in');
+
     const { rows } = await query(
       'SELECT id, name, email, student_id, role, password_hash FROM users WHERE email = $1',
       [email]
@@ -85,7 +109,11 @@ authRouter.post('/login', async (req, res, next) => {
     const user = rows[0];
     // Same message for "no such account" and "wrong password": do not confirm which emails exist.
     const ok = user && (await bcrypt.compare(password, user.password_hash));
-    if (!ok) throw new HttpError(401, 'Email or password is incorrect.');
+    if (!ok) {
+      attempts.recordFailure(key);
+      throw new HttpError(401, 'Email or password is incorrect.');
+    }
+    attempts.clear(key);
 
     res.json({ user: publicUser(user), token: signToken(user) });
   } catch (err) {

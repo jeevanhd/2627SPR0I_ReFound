@@ -14,6 +14,12 @@ export const config = {
   bcryptRounds: Number(read('BCRYPT_ROUNDS') ?? 10),
   // Desk access code a supervisor shares with new staff. Unset = staff sign-up is closed.
   staffSignupCode: read('STAFF_SIGNUP_CODE'),
+  // Failed sign-in attempts allowed before the key is locked for a while.
+  authMaxAttempts: Number(read('AUTH_MAX_ATTEMPTS') ?? 8),
+  authLockMinutes: Number(read('AUTH_LOCK_MINUTES') ?? 15),
+  // Behind Render's proxy, the client address is in X-Forwarded-For. Locally there
+  // is no proxy, so trusting it would let a client pick its own address.
+  trustProxy: Number(read('TRUST_PROXY') ?? 0),
 };
 
 /**
@@ -40,6 +46,14 @@ export function checkConfig(env = process.env) {
   }
   const code = get('STAFF_SIGNUP_CODE');
   if (code && code.length < 8) problems.push('STAFF_SIGNUP_CODE must be at least 8 characters');
+  const attempts = get('AUTH_MAX_ATTEMPTS');
+  if (attempts !== undefined && !(Number.isInteger(Number(attempts)) && Number(attempts) >= 1)) {
+    problems.push('AUTH_MAX_ATTEMPTS must be a whole number of 1 or more');
+  }
+  const lockMinutes = get('AUTH_LOCK_MINUTES');
+  if (lockMinutes !== undefined && !(Number.isInteger(Number(lockMinutes)) && Number(lockMinutes) >= 1)) {
+    problems.push('AUTH_LOCK_MINUTES must be a whole number of 1 or more');
+  }
   for (const name of ['BCRYPT_ROUNDS']) {
     const v = get(name);
     if (v !== undefined && !(Number.isInteger(Number(v)) && Number(v) >= 4 && Number(v) <= 15)) {

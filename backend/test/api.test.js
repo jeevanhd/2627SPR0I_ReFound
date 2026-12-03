@@ -19,6 +19,9 @@ const skip = DATABASE_URL ? false : 'DATABASE_URL is not set — start PostgreSQ
 process.env.JWT_SECRET ??= 'test-secret-that-is-definitely-long-enough-32';
 process.env.BCRYPT_ROUNDS ??= '4';
 process.env.STAFF_SIGNUP_CODE = 'desk-code-for-tests';
+// Small limits so the throttle is testable without sending dozens of requests.
+process.env.AUTH_MAX_ATTEMPTS ??= '3';
+process.env.AUTH_LOCK_MINUTES ??= '1';
 
 let pool, server, baseUrl;
 
@@ -497,6 +500,65 @@ test('staff slice: auth, registration, review, handover', { skip }, async (t) =>
     const tooLate = await request(`/api/claims/${lateClaim}`, { method: 'PATCH', token: staffToken, body: { status: 'approved' } });
     assert.equal(tooLate.status, 409);
     assert.match(tooLate.body.error, /already reserved or returned/);
+  });
+
+  await t.test('repeated wrong passwords are throttled, and a success clears the count', async () => {
+    const email = 'throttle@campus.edu';
+    const signup = await request('/api/auth/signup', {
+      method: 'POST', body: { name: 'Throttle Test', studentId: 'S9999', email, password: 'correct-password-1' },
+    });
+    assert.equal(signup.status, 201);
+
+    // Two mistakes, then the right password: no lock, because a success clears the count.
+    for (let i = 0; i < 2; i++) {
+      const bad = await request('/api/auth/login', { method: 'POST', body: { email, password: `wrong-${i}` } });
+      assert.equal(bad.status, 401);
+    }
+    const good = await request('/api/auth/login', { method: 'POST', body: { email, password: 'correct-password-1' } });
+    assert.equal(good.status, 200, 'a correct password clears the failure count');
+
+    // Burn through the limit (AUTH_MAX_ATTEMPTS=3 in this run).
+    for (let i = 0; i < 3; i++) {
+      const bad = await request('/api/auth/login', { method: 'POST', body: { email, password: `wrong-again-${i}` } });
+      assert.equal(bad.status, 401, `attempt ${i + 1} is still a plain 401`);
+    }
+
+    const locked = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password: 'correct-password-1' }),
+    });
+    assert.equal(locked.status, 429, 'the limit holds even for the right password');
+    assert.ok(Number(locked.headers.get('retry-after')) > 0, 'and says how long to wait');
+
+    // One locked account must not lock anyone else.
+    const other = await request('/api/auth/login', { method: 'POST', body: { email: 'jeevan@campus.edu', password: 'student-pass-1' } });
+    assert.equal(other.status, 200, 'a lock is per address and email, not global');
+  });
+
+  await t.test('repeated wrong desk access codes are throttled', async () => {
+    const email = 'desk-code@campus.edu';
+    for (let i = 0; i < 3; i++) {
+      const bad = await request('/api/auth/signup', {
+        method: 'POST',
+        body: { name: 'Desk', email, password: 'desk-password-1', role: 'staff', staffCode: `guess-${i}` },
+      });
+      assert.equal(bad.status, 403, 'a wrong code is refused');
+    }
+
+    // The code is short enough to guess, so even the right one has to wait.
+    const locked = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Desk', email, password: 'desk-password-1', role: 'staff', staffCode: 'desk-code-for-tests' }),
+    });
+    assert.equal(locked.status, 429);
+
+    // A different person with the right code is unaffected.
+    const ok = await request('/api/auth/signup', {
+      method: 'POST',
+      body: { name: 'Desk Two', email: 'desk-two@campus.edu', password: 'desk-password-2', role: 'staff', staffCode: 'desk-code-for-tests' },
+    });
+    assert.equal(ok.status, 201);
+    assert.equal(ok.body.user.role, 'staff');
   });
 
   await t.test('an unknown route is a clean 404', async () => {
