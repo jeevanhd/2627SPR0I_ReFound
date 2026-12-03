@@ -18,3 +18,8 @@ backups/
 .DS_Store
 .idea/
 .vscode/
+
+# Real env files, any name; templates (*.example) stay committed
+.env.*
+!.env.example
+!.env.*.example
